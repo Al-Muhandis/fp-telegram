@@ -36,3 +36,5 @@ lib/
 
 test/console
 test/gui
+
+.zcode/
