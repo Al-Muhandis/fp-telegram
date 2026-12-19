@@ -116,6 +116,7 @@ type
     procedure lastErrorKindFollowsLastError;
     procedure sendMessageHandlesConnectionError;
     procedure getMeParsesBotUser;
+    procedure getChatAdministratorsParsesMembers;
     procedure getUpdatesDispatchesMessageUpdate;
     procedure getUpdatesExUsesNextOffset;
     procedure getUpdatesDispatchesCallbackQuery;
@@ -484,6 +485,49 @@ begin
   AssertTrue(Bot.BotUser.Is_bot);
   AssertEquals('TestBot', Bot.BotUser.First_name);
   AssertEquals('test_bot', Bot.BotUsername);
+end;
+
+procedure TTestSenderMock.getChatAdministratorsParsesMembers;
+var
+  lMembers: TTelegramChatMemberList;
+  lBody: TJSONObject;
+begin
+  MockResponse('[{"user":{"id":99,"is_bot":false,"first_name":"Bob","username":"bob"},'+
+    '"status":"administrator","is_member":true,"can_delete_messages":true,'+
+    '"can_restrict_members":true,"can_pin_messages":true},'+
+    '{"user":{"id":7,"is_bot":true,"first_name":"Owner","username":"owner"},'+
+    '"status":"creator","is_anonymous":true}]');
+  AssertTrue('getChatAdministrators must succeed', Bot.getChatAdministrators(42, lMembers));
+  try
+    AssertEquals('member count', 2, lMembers.Count);
+    AssertEquals('first member status', Ord(msAdministrator), Ord(lMembers[0].StatusType));
+    AssertEquals(99, lMembers[0].User.ID);
+    AssertTrue('admin can delete messages', lMembers[0].CanDeleteMessages);
+    AssertTrue('admin can restrict members', lMembers[0].CanRestrictMembers);
+    AssertTrue('admin can pin messages', lMembers[0].CanPinMessages);
+    AssertFalse('unlisted right defaults to False', lMembers[0].CanPostMessages);
+    AssertFalse('admin is not anonymous', lMembers[0].IsAnonymous);
+    AssertEquals('second member status', Ord(msCreator), Ord(lMembers[1].StatusType));
+    AssertTrue('creator is anonymous', lMembers[1].IsAnonymous);
+    AssertFalse('creator right defaults to False', lMembers[1].CanDeleteMessages);
+  finally
+    lMembers.Free;
+  end;
+  AssertEquals('Request URL', TelegramAPI_URL+TestToken+'/getChatAdministrators',
+    TMockHTTPClient.LastURL);
+  lBody:=LastRequestBody;
+  try
+    AssertEquals(42, lBody.Integers['chat_id']);
+  finally
+    lBody.Free;
+  end;
+  MockErrorResponse(400, 'Bad Request: chat not found');
+  AssertFalse('getChatAdministrators must fail on API error', Bot.getChatAdministrators(42, lMembers));
+  try
+    AssertEquals('empty list on failure', 0, lMembers.Count);
+  finally
+    lMembers.Free;
+  end;
 end;
 
 procedure TTestSenderMock.getUpdatesDispatchesMessageUpdate;

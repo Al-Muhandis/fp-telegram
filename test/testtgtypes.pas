@@ -34,6 +34,9 @@ type
     procedure ParsePreCheckoutQuery;
     procedure ParseSuccessfulPaymentMessage;
     procedure ParseChatMemberUpdates;
+    procedure ParseChatMemberAdministratorRights;
+    procedure ParseChatMemberAdministratorNoRights;
+    procedure ParseChatMemberPlainMember;
     procedure ParseBusinessConnection;
     procedure ParseBusinessMessage;
     procedure ParseMessageReactionUpdate;
@@ -343,6 +346,98 @@ begin
     AssertEquals(Ord(msKicked), Ord(lUpdate.ChatMember.NewChatMember.StatusType));
   finally
     lUpdate.Free;
+  end;
+end;
+
+procedure TTestTgTypesParse.ParseChatMemberAdministratorRights;
+var
+  lJSON: TJSONData;
+  lMember: TTelegramChatMember;
+begin
+  lJSON:=JSONFromString('{"user":'+UserJSON+',"status":"administrator","is_member":true,'+
+    '"custom_title":"mod","can_change_info":true,"can_post_messages":true,'+
+    '"can_edit_messages":true,"can_delete_messages":true,"can_invite_users":true,'+
+    '"can_restrict_members":true,"can_pin_messages":true,"can_manage_topics":true,'+
+    '"can_manage_video_chats":true,"is_anonymous":false}');
+  try
+    lMember:=TTelegramChatMember.CreateFromJSONObject(lJSON as TJSONObject) as TTelegramChatMember;
+    try
+      AssertEquals(Ord(msAdministrator), Ord(lMember.StatusType));
+      AssertEquals(99, lMember.User.ID);
+      AssertTrue('is_member', lMember.is_member);
+      AssertTrue('can_change_info', lMember.CanChangeInfo);
+      AssertTrue('can_post_messages', lMember.CanPostMessages);
+      AssertTrue('can_edit_messages', lMember.CanEditMessages);
+      AssertTrue('can_delete_messages', lMember.CanDeleteMessages);
+      AssertTrue('can_invite_users', lMember.CanInviteUsers);
+      AssertTrue('can_restrict_members', lMember.CanRestrictMembers);
+      AssertTrue('can_pin_messages', lMember.CanPinMessages);
+      AssertTrue('can_manage_topics', lMember.CanManageTopics);
+      AssertTrue('can_manage_video_chats', lMember.CanManageVideoChat);
+      AssertFalse('is_anonymous', lMember.IsAnonymous);
+    finally
+      lMember.Free;
+    end;
+  finally
+    lJSON.Free;
+  end;
+end;
+
+procedure TTestTgTypesParse.ParseChatMemberAdministratorNoRights;
+var
+  lJSON: TJSONData;
+  lMember: TTelegramChatMember;
+begin
+  lJSON:=JSONFromString('{"user":'+UserJSON+',"status":"administrator","is_member":true}');
+  try
+    lMember:=TTelegramChatMember.CreateFromJSONObject(lJSON as TJSONObject) as TTelegramChatMember;
+    try
+      AssertEquals(Ord(msAdministrator), Ord(lMember.StatusType));
+      AssertFalse('can_change_info', lMember.CanChangeInfo);
+      AssertFalse('can_post_messages', lMember.CanPostMessages);
+      AssertFalse('can_edit_messages', lMember.CanEditMessages);
+      AssertFalse('can_delete_messages', lMember.CanDeleteMessages);
+      AssertFalse('can_invite_users', lMember.CanInviteUsers);
+      AssertFalse('can_restrict_members', lMember.CanRestrictMembers);
+      AssertFalse('can_pin_messages', lMember.CanPinMessages);
+      AssertFalse('can_manage_topics', lMember.CanManageTopics);
+      AssertFalse('can_manage_video_chats', lMember.CanManageVideoChat);
+      AssertFalse('is_anonymous', lMember.IsAnonymous);
+    finally
+      lMember.Free;
+    end;
+  finally
+    lJSON.Free;
+  end;
+end;
+
+procedure TTestTgTypesParse.ParseChatMemberPlainMember;
+var
+  lJSON: TJSONData;
+  lMember: TTelegramChatMember;
+begin
+  { A plain member carries no permission keys at all, not even is_member }
+  lJSON:=JSONFromString('{"user":'+UserJSON+',"status":"member"}');
+  try
+    lMember:=TTelegramChatMember.CreateFromJSONObject(lJSON as TJSONObject) as TTelegramChatMember;
+    try
+      AssertEquals(Ord(msMember), Ord(lMember.StatusType));
+      AssertFalse('is_member absent', lMember.is_member);
+      AssertFalse('can_change_info', lMember.CanChangeInfo);
+      AssertFalse('can_post_messages', lMember.CanPostMessages);
+      AssertFalse('can_edit_messages', lMember.CanEditMessages);
+      AssertFalse('can_delete_messages', lMember.CanDeleteMessages);
+      AssertFalse('can_invite_users', lMember.CanInviteUsers);
+      AssertFalse('can_restrict_members', lMember.CanRestrictMembers);
+      AssertFalse('can_pin_messages', lMember.CanPinMessages);
+      AssertFalse('can_manage_topics', lMember.CanManageTopics);
+      AssertFalse('can_manage_video_chats', lMember.CanManageVideoChat);
+      AssertFalse('is_anonymous', lMember.IsAnonymous);
+    finally
+      lMember.Free;
+    end;
+  finally
+    lJSON.Free;
   end;
 end;
 
