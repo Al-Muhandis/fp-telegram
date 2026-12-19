@@ -4,7 +4,8 @@ program console_synapse;
 
 uses
   Classes, consoletestrunner, testtelegram, testtgtypes, testsendertypes,
-  testtgutils, testsendermock, tgsynapsehttpclientbroker, ssl_openssl;
+  testtgutils, testsendermock, testtgfailures, tgsynapsehttpclientbroker,
+  ssl_openssl;
 
 type
 

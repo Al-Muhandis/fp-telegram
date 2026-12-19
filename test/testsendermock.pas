@@ -14,7 +14,7 @@ interface
 
 uses
   Classes, SysUtils, fpcunit, testregistry, fpjson, tgbasehttpclient,
-  tgtypes, tgsendertypes;
+  tgtypes, tgsendertypes, tgfailures;
 
 type
 
@@ -113,6 +113,7 @@ type
   published
     procedure sendMessageBuildsRequest;
     procedure sendMessageHandlesApiError;
+    procedure lastErrorKindFollowsLastError;
     procedure sendMessageHandlesConnectionError;
     procedure getMeParsesBotUser;
     procedure getUpdatesDispatchesMessageUpdate;
@@ -454,6 +455,17 @@ begin
   AssertEquals('Bad Request: message text is empty', Bot.LastErrorDescription);
   AssertNotNull('JSONResponse contains the error object', Bot.JSONResponse);
   AssertEquals(400, (Bot.JSONResponse as TJSONObject).Integers['error_code']);
+end;
+
+procedure TTestSenderMock.lastErrorKindFollowsLastError;
+begin
+  AssertEquals('fresh sender', Integer(ekNone), Integer(Bot.LastErrorKind));
+  MockErrorResponse(400, 'Bad Request: chat not found');
+  AssertFalse('sendMessage must fail on API error', Bot.sendMessage(42, 'x'));
+  AssertEquals('chat not found', Integer(ekChatNotFound), Integer(Bot.LastErrorKind));
+  MockResponse('true');
+  AssertTrue('sendMessage must succeed', Bot.sendMessage(42, 'x'));
+  AssertEquals('success resets the kind', Integer(ekNone), Integer(Bot.LastErrorKind));
 end;
 
 procedure TTestSenderMock.sendMessageHandlesConnectionError;

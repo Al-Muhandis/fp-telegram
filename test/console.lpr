@@ -4,7 +4,7 @@ program console;
 
 uses
   Classes, consoletestrunner, testtelegram, testtgtypes, testsendertypes,
-  testtgutils, testsendermock, tgfclhttpclientbroker;
+  testtgutils, testsendermock, testtgfailures, tgfclhttpclientbroker;
 
 type
 

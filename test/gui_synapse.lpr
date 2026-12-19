@@ -4,7 +4,7 @@ program gui_synapse;
 
 uses
   Interfaces, Forms, GuiTestRunner, testtelegram, testtgtypes, testsendertypes,
-  testtgutils, testsendermock, tgsynapsehttpclientbroker
+  testtgutils, testsendermock, testtgfailures, tgsynapsehttpclientbroker
   ;
 
 {$R *.res}

@@ -4,7 +4,7 @@ program gui;
 
 uses
   Interfaces, Forms, GuiTestRunner, testtelegram, testtgtypes, testsendertypes,
-  testtgutils, testsendermock, tgfclhttpclientbroker
+  testtgutils, testsendermock, testtgfailures, tgfclhttpclientbroker
   ;
 
 {$R *.res}
