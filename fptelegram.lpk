@@ -23,7 +23,7 @@
     </CompilerOptions>
     <Description Value="Telegram bots API library"/>
     <License Value="MIT License"/>
-    <Version Release="12"/>
+    <Version Release="13"/>
     <Files Count="6">
       <Item1>
         <Filename Value="tgsendertypes.pas"/>
@@ -49,6 +49,10 @@
         <Filename Value="tgbasehttpclient.pas"/>
         <UnitName Value="tgbasehttpclient"/>
       </Item6>
+      <Item7>
+        <Filename Value="tgfailures.pas"/>
+        <UnitName Value="tgfailures"/>
+      </Item7>
     </Files>
     <CompatibilityMode Value="True"/>
     <RequiredPkgs Count="1">

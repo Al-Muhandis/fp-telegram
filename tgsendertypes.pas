@@ -5,8 +5,8 @@ unit tgsendertypes;
 interface
 
 uses
-  Classes, SysUtils, fpjson, tgtypes, ghashmap, ghashset, tgstatlog, eventlog,
-  tgbasehttpclient
+  Classes, SysUtils, fpjson, tgtypes, tgfailures, ghashmap, ghashset, tgstatlog,
+  eventlog, tgbasehttpclient
   ;
 
 type
@@ -823,6 +823,7 @@ type
     function GetChannelCommandHandlers(const Command: String): TCommandEvent;
     function GetCommandHandlers(const Command: String): TCommandEvent;
     function GetHTTPClientClass: TBaseClientClass;
+    function GetLastErrorKind: TBotErrorKind;
     function GetTimeout: Integer;
     procedure SetAPIEndPoint(AValue: String);
     procedure SetBotUsername(AValue: String);
@@ -1126,6 +1127,9 @@ type
     property BotUsername: String read FBotUsername write SetBotUsername;
     property LastErrorCode: Integer read FLastErrorCode write SetLastErrorCode;
     property LastErrorDescription: String read FLastErrorDescription write SetLastErrorDescription;
+    { Kind of the last API error, computed from LastErrorCode/LastErrorDescription;
+      ekNone after a successful request }
+    property LastErrorKind: TBotErrorKind read GetLastErrorKind;
     property Logger: TEventLog read FLogger write SetLogger;
 
     property UpdateLogger: TtgStatLog read FUpdateLogger write SetUpdateLogger; //We will log the update object completely if need
@@ -4282,6 +4286,14 @@ procedure TTelegramSender.SetLastErrorDescription(AValue: String);
 begin
   if FLastErrorDescription=AValue then Exit;
   FLastErrorDescription:=AValue;
+end;
+
+function TTelegramSender.GetLastErrorKind: TBotErrorKind;
+begin
+  if FLastErrorCode=0 then
+    Result:=ekNone
+  else
+    Result:=ClassifyBotError(FLastErrorCode, FLastErrorDescription);
 end;
 
 procedure TTelegramSender.SetLogDebug(AValue: Boolean);
