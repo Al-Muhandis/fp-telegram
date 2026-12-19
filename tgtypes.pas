@@ -14,6 +14,7 @@ type
   TTelegramExternalReplyInfo = class;
   TTelegramMessageEntityObj = class;
   TTelegramChatMemberUpdated = class;
+  TTelegramChatMember = class;
   TTelegramInlineQueryObj = class;
   TTelegramChosenInlineResultObj = class;
   TTelegramUserObj = class;
@@ -28,6 +29,7 @@ type
   TTelegramSuccessfulPayment = class;
   TTelegramUpdateObjList = specialize TFPGObjectList<TTelegramMessageEntityObj>;
   TTelegramPhotoSizeList = specialize TFPGObjectList<TTelegramPhotoSize>;
+  TTelegramChatMemberList = specialize TFPGObjectList<TTelegramChatMember>;
   TTelegramVideo = class;
   TTelegramVoice = class;
   TTelegramAudio = class;
@@ -568,6 +570,16 @@ type
     FChatMemberStatus: TChatMemberStatus;
     Fis_member: Boolean;
     FUser: TTelegramUserObj;
+    FCanDeleteMessages: Boolean;
+    FCanRestrictMembers: Boolean;
+    FCanPostMessages: Boolean;
+    FCanEditMessages: Boolean;
+    FCanInviteUsers: Boolean;
+    FCanPinMessages: Boolean;
+    FCanChangeInfo: Boolean;
+    FCanManageTopics: Boolean;
+    FCanManageVideoChat: Boolean;
+    FIsAnonymous: Boolean;
     class function StringToStatus(const StatusString: String): TChatMemberStatus;
   public
     constructor Create(JSONObject: TJSONObject); override;
@@ -575,6 +587,19 @@ type
     property User: TTelegramUserObj read FUser;
     property is_member: Boolean read Fis_member;
     property StatusType: TChatMemberStatus read FChatMemberStatus;
+    { The permission rights below are only meaningful for the administrator and
+      creator statuses - the caller must check StatusType before relying on
+      them. A key missing in the JSON reads as False. }
+    property CanDeleteMessages: Boolean read FCanDeleteMessages;
+    property CanRestrictMembers: Boolean read FCanRestrictMembers;
+    property CanPostMessages: Boolean read FCanPostMessages;
+    property CanEditMessages: Boolean read FCanEditMessages;
+    property CanInviteUsers: Boolean read FCanInviteUsers;
+    property CanPinMessages: Boolean read FCanPinMessages;
+    property CanChangeInfo: Boolean read FCanChangeInfo;
+    property CanManageTopics: Boolean read FCanManageTopics;
+    property CanManageVideoChat: Boolean read FCanManageVideoChat;
+    property IsAnonymous: Boolean read FIsAnonymous;
   end;
 
   { TTelegramChatMemberUpdated }
@@ -933,6 +958,18 @@ begin
   FUser:=TTelegramUserObj.CreateFromJSONObject(fJSON.Find('user', jtObject) as TJSONObject) as TTelegramUserObj;
   Fis_member:=fJSON.Get('is_member', False);
   FChatMemberStatus:=StringToStatus(fJSON.Strings['status']);
+  { The permission rights are only meaningful for the administrator and creator
+    statuses - the caller must check StatusType before relying on them }
+  FCanDeleteMessages:=fJSON.Get('can_delete_messages', False);
+  FCanRestrictMembers:=fJSON.Get('can_restrict_members', False);
+  FCanPostMessages:=fJSON.Get('can_post_messages', False);
+  FCanEditMessages:=fJSON.Get('can_edit_messages', False);
+  FCanInviteUsers:=fJSON.Get('can_invite_users', False);
+  FCanPinMessages:=fJSON.Get('can_pin_messages', False);
+  FCanChangeInfo:=fJSON.Get('can_change_info', False);
+  FCanManageTopics:=fJSON.Get('can_manage_topics', False);
+  FCanManageVideoChat:=fJSON.Get('can_manage_video_chats', False);
+  FIsAnonymous:=fJSON.Get('is_anonymous', False);
 end;
 
 destructor TTelegramChatMember.Destroy;

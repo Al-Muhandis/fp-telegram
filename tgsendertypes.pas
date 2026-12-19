@@ -1083,6 +1083,8 @@ type
     function SendContent(aChatID: Int64; aContentType: TContentType; const aText, aMedia: String;
       aParseMode: TParseMode =pmDefault; aReplyMarkup: TReplyMarkup = nil): Boolean;
     function getChatAdministrators(chat_id: Int64; out aChatMembers: TJSONArray): Boolean;
+    function getChatAdministrators(chat_id: Int64;
+      out aChatMembers: TTelegramChatMemberList): Boolean; overload;
     property APIEndPoint: String read GetAPIEndPoint write SetAPIEndPoint;
     { Optional injection point for tests and custom transports: the class of HTTP client
       used for API requests. If not set, the globally registered client class is used
@@ -5888,6 +5890,23 @@ begin
       aChatMembers:=TJSONArray.Create;
   finally
     Free;
+  end;
+end;
+
+function TTelegramSender.getChatAdministrators(chat_id: Int64; out
+  aChatMembers: TTelegramChatMemberList): Boolean;
+var
+  aRaw: TJSONArray;
+  i: Integer;
+begin
+  aChatMembers:=TTelegramChatMemberList.Create;
+  Result:=getChatAdministrators(chat_id, aRaw);
+  try
+    for i:=0 to aRaw.Count-1 do
+      aChatMembers.Add(TTelegramChatMember.CreateFromJSONObject(
+        aRaw.Objects[i]) as TTelegramChatMember);
+  finally
+    aRaw.Free;
   end;
 end;
 
