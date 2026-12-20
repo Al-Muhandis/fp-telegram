@@ -23,8 +23,8 @@
     </CompilerOptions>
     <Description Value="Telegram bots API library"/>
     <License Value="MIT License"/>
-    <Version Release="14"/>
-    <Files Count="6">
+    <Version Release="15"/>
+    <Files Count="7">
       <Item1>
         <Filename Value="tgsendertypes.pas"/>
         <UnitName Value="tgsendertypes"/>

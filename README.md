@@ -11,7 +11,7 @@ for example, as a [plug-in](https://github.com/Al-Muhandis/brook-telegram/) to B
 
 # Features
 
-* Receiving updates: long polling (`getUpdates`/`getUpdatesEx`) and webhooks; per-update events (`OnReceiveMessage`, `OnReceiveCallbackQuery`, `OnReceiveMessageReaction`, business updates and more), command handlers (`CommandHandlers['/start']`), ban/user-class filters (`IsBanned`, `IsAdminUser`).
+* Receiving updates: long polling (`getUpdates`/`getUpdatesEx`) and webhooks; per-update events (`OnReceiveMessage`, `OnReceiveCallbackQuery`, `OnReceiveMessageReaction`, business updates and more), command handlers (`CommandHandlers['/start']`), ban/user-class filters (`IsBanned`, `IsAdminUser`); dropping the updates accumulated during downtime (`SkipPendingUpdates`, `drop_pending_updates` for webhooks).
 * Sending: text, photos, videos, audio, voice, documents, animations, polls, locations, invoices, media groups — by `file_id`, by URL, by file upload and by stream.
 * Complete reply/inline markups: inline keyboards, reply keyboards (`is_persistent`, placeholders), Web App buttons, login URLs, copy-text buttons, pay/disabled buttons, poll and user/chat request buttons, `switch_inline_query_chosen_chat`.
 * Rich Messages (Bot API 10.1+): `sendRichMessage` (markdown, HTML or blocks), buttons inside rich messages, editing via `editMessageTextRich`, receiving `Message.RichMessage` with `PlainText`/`ExtractButtons` helpers.

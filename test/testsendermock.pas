@@ -122,6 +122,10 @@ type
     procedure getUpdatesDispatchesCallbackQuery;
     procedure getUpdatesFiresCommandHandler;
     procedure getUpdatesSkipsBannedUser;
+    procedure skipPendingUpdatesConfirmsLastUpdate;
+    procedure skipPendingUpdatesEmptyQueue;
+    procedure setWebhookPassesDropPendingUpdates;
+    procedure deleteWebhookPassesDropPendingUpdates;
     procedure sendPollPassesExplanation;
     procedure sendRichMessageBuildsRequest;
     procedure editMessageTextRichBuildsRequest;
@@ -599,6 +603,94 @@ begin
     AssertFalse('The message of a banned user must be ignored', FMessageReceived);
   finally
     lBanBot.Free;
+  end;
+end;
+
+procedure TTestSenderMock.skipPendingUpdatesConfirmsLastUpdate;
+var
+  lBody: TJSONObject;
+begin
+  Bot.OnReceiveMessage:=@BotReceiveMessage;
+  MockResponse('[{"update_id":777,"message":{"message_id":4,"date":1,'+
+    '"chat":{"id":42,"type":"private"},"text":"old"}}]');
+  AssertTrue('SkipPendingUpdates must succeed', Bot.SkipPendingUpdates);
+  AssertEquals('the last accumulated update id', 777, Bot.UpdateID);
+  AssertFalse('the skipped update must not be dispatched', FMessageReceived);
+  lBody:=LastRequestBody;
+  try
+    // the confirmation request must forget the whole queue at once
+    AssertEquals(778, lBody.Integers['offset']);
+  finally
+    lBody.Free;
+  end;
+  MockResponse('[]');
+  AssertTrue(Bot.getUpdatesEx(0, 0));
+  lBody:=LastRequestBody;
+  try
+    // the next poll continues right after the skipped update
+    AssertEquals(778, lBody.Integers['offset']);
+  finally
+    lBody.Free;
+  end;
+end;
+
+procedure TTestSenderMock.skipPendingUpdatesEmptyQueue;
+var
+  lBody: TJSONObject;
+begin
+  MockResponse('[]');
+  AssertTrue('SkipPendingUpdates must succeed on an empty queue', Bot.SkipPendingUpdates);
+  AssertEquals('no updates processed', 0, Bot.UpdateID);
+  lBody:=LastRequestBody;
+  try
+    // only the probe request is sent
+    AssertEquals(-1, lBody.Integers['offset']);
+    AssertEquals(1, lBody.Integers['limit']);
+  finally
+    lBody.Free;
+  end;
+end;
+
+procedure TTestSenderMock.setWebhookPassesDropPendingUpdates;
+var
+  lBody: TJSONObject;
+begin
+  MockResponse('true');
+  AssertTrue(Bot.setWebhook('https://example.com/hook', 0, [utUnknown], True));
+  lBody:=LastRequestBody;
+  try
+    AssertTrue('drop_pending_updates must be sent', lBody.Booleans['drop_pending_updates']);
+  finally
+    lBody.Free;
+  end;
+  AssertTrue(Bot.setWebhook('https://example.com/hook'));
+  lBody:=LastRequestBody;
+  try
+    AssertTrue('drop_pending_updates omitted by default', lBody.Find('drop_pending_updates')=nil);
+  finally
+    lBody.Free;
+  end;
+end;
+
+procedure TTestSenderMock.deleteWebhookPassesDropPendingUpdates;
+var
+  lBody: TJSONObject;
+begin
+  MockResponse('true');
+  AssertTrue(Bot.deleteWebhook(True));
+  lBody:=LastRequestBody;
+  try
+    AssertTrue('drop_pending_updates must be sent', lBody.Booleans['drop_pending_updates']);
+  finally
+    lBody.Free;
+  end;
+  AssertTrue(Bot.deleteWebhook);
+  lBody:=LastRequestBody;
+  try
+    AssertTrue('drop_pending_updates omitted by default', lBody.Find('drop_pending_updates')=nil);
+    AssertEquals('empty request body otherwise', 0, lBody.Count);
+  finally
+    lBody.Free;
   end;
 end;
 

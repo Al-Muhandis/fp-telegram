@@ -8,7 +8,8 @@ unit fptelegram;
 interface
 
 uses
-  tgsendertypes, tgtypes, tgstatlog, tgutils, tgfclhttpclientbroker, tgbasehttpclient;
+  tgsendertypes, tgtypes, tgstatlog, tgutils, tgfclhttpclientbroker, 
+  tgbasehttpclient, tgfailures;
 
 implementation
 

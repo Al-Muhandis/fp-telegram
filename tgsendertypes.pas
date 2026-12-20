@@ -946,13 +946,19 @@ type
       const aLanguage: String = ''): Boolean;
     { Specify an empty Update set ([]) to receive all updates regardless of type (default).
       If not specified or [utUnknown], the previous setting will be used }
-    function setWebhook(const url: String; MaxConnections: Integer = 0; AllowedUpdates: TUpdateSet = [utUnknown]): Boolean; 
-    function deleteWebhook: Boolean;
+    function setWebhook(const url: String; MaxConnections: Integer = 0; AllowedUpdates: TUpdateSet = [utUnknown];
+      DropPendingUpdates: Boolean = False): Boolean;
+    function deleteWebhook(DropPendingUpdates: Boolean = False): Boolean;
     function getUpdates(offset: Integer = 0; limit: Integer = 0; lp_timeout: Integer = 0; allowed_updates: TUpdateSet = []): Boolean;
  { To receive updates (LongPolling) You do not need to recalculate Offset in procedure below.
       The offset itself will take it from the previous UpdateID and increment by one.
       LongPollingTimeout in seconds! Timeout with 0 sec only for test cases}
     function getUpdatesEx(limit: Integer; lp_timeout: Integer; allowed_updates: TUpdateSet = []): Boolean;
+ { Drops all the updates accumulated on the Telegram server while the bot was offline
+      (e.g. during a long downtime), so the bot does not re-dispatch the stale backlog on restart.
+      The accumulated updates are never delivered to the receive handlers; the next getUpdatesEx call
+      receives only the updates that arrive after this one }
+    function SkipPendingUpdates: Boolean;
     function kickChatMember(chat_id: Int64; user_id: Int64; kickDuration:Int64): Boolean; deprecated; // use banChatMember
     function SendAudio(chat_id: Int64; const audio: String; const Caption: String = '';
       ParseMode: TParseMode = pmDefault; Duration: Integer = 0; DisableNotification: Boolean = False;
@@ -1284,6 +1290,7 @@ const
   s_Limit = 'limit';
   s_Timeout = 'timeout';
   s_AllowedUpdates = 'allowed_updates';
+  s_DropPendingUpdates = 'drop_pending_updates';
   s_Ok = 'ok';
   s_ErrorCode = 'error_code';
   s_ErrorMessage = 'error_message';
@@ -4664,7 +4671,8 @@ begin
   end;
 end;
 
-function TTelegramSender.setWebhook(const url: String; MaxConnections: Integer; AllowedUpdates: TUpdateSet): Boolean;
+function TTelegramSender.setWebhook(const url: String; MaxConnections: Integer; AllowedUpdates: TUpdateSet;
+  DropPendingUpdates: Boolean): Boolean;
 var
   sendObj: TJSONObject;
 begin
@@ -4677,19 +4685,23 @@ begin
       Add(s_MaxConnections, MaxConnections);
     if AllowedUpdates<>[utUnknown] then
       Add(s_AllowedUpdates, AllowedUpdatesToJSON(AllowedUpdates));
+    if DropPendingUpdates then
+      Add(s_DropPendingUpdates, True);
     Result:=SendMethod(s_setWebhook, sendObj);
   finally
     Free;
   end;
 end;
 
-function TTelegramSender.deleteWebhook: Boolean;
+function TTelegramSender.deleteWebhook(DropPendingUpdates: Boolean): Boolean;
 var
   sendObj: TJSONObject;
 begin
   sendObj:=TJSONObject.Create;
   with sendObj do
   try
+    if DropPendingUpdates then
+      Add(s_DropPendingUpdates, True);
     Result:=SendMethod(s_deleteWebhook, sendObj);
   finally
     Free;
@@ -4752,6 +4764,61 @@ begin
   if aUpdateID<>0 then
     Inc(aUpdateID);
   Result:=getUpdates(aUpdateID, limit, lp_timeout, allowed_updates);
+end;
+
+function TTelegramSender.SkipPendingUpdates: Boolean;
+var
+  sendObj: TJSONObject;
+  lJSONArray: TJSONArray;
+  lLastID: Integer;
+begin
+  Result:=False;
+  lLastID:=0;
+  // The negative offset counts from the end of the updates queue, so this returns
+  // the last update accumulated on the server (or an empty array if there is none).
+  // Nothing is dispatched to the receive handlers here.
+  sendObj:=TJSONObject.Create;
+  try
+    sendObj.Add(s_Offset, -1);
+    sendObj.Add(s_Limit, 1);
+    FRequestWhenAnswer:=False;
+    if not SendMethod(s_getUpdates, sendObj) then
+      Exit;
+    if Assigned(JSONResponse) then
+    begin
+      lJSONArray:=(JSONResponse.Clone as TJSONArray);
+      try
+        if lJSONArray.Count>0 then
+          lLastID:=(lJSONArray.Items[lJSONArray.Count-1] as TJSONObject).Integers['update_id'];
+      finally
+        lJSONArray.Free;
+      end;
+    end;
+    Result:=True; // the request succeeded; an empty array means there is no backlog
+  finally
+    sendObj.Free;
+  end;
+  if (not Result) or (lLastID=0) then
+    Exit;
+  FUpdateID:=lLastID;
+  // Confirm the whole accumulated queue at once: the Telegram server forgets
+  // all the updates before the offset. The response is expected to be empty.
+  sendObj:=TJSONObject.Create;
+  try
+    sendObj.Add(s_Offset, lLastID+1);
+    FRequestWhenAnswer:=False;
+    if SendMethod(s_getUpdates, sendObj) then
+    begin
+      // a fresh update could already be returned with the confirmation;
+      // keep pointing to the last skipped update so that it is received
+      // (and dispatched) by the next getUpdatesEx call
+      FUpdateID:=lLastID;
+    end
+    else
+      Result:=False;
+  finally
+    sendObj.Free;
+  end;
 end;
 
 function TTelegramSender.kickChatMember(chat_id: Int64; user_id: Int64;

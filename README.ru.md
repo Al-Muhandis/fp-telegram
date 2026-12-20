@@ -11,7 +11,7 @@ FreePascal-библиотека классов для работы с API тел
 
 # Возможности
 
-* Получение апдейтов: long polling (`getUpdates`/`getUpdatesEx`) и webhook; события на каждый тип апдейта (`OnReceiveMessage`, `OnReceiveCallbackQuery`, `OnReceiveMessageReaction`, business-апдейты и др.), обработчики команд (`CommandHandlers['/start']`), фильтры пользователей (`IsBanned`, `IsAdminUser`).
+* Получение апдейтов: long polling (`getUpdates`/`getUpdatesEx`) и webhook; события на каждый тип апдейта (`OnReceiveMessage`, `OnReceiveCallbackQuery`, `OnReceiveMessageReaction`, business-апдейты и др.), обработчики команд (`CommandHandlers['/start']`), фильтры пользователей (`IsBanned`, `IsAdminUser`); сброс апдейтов, накопленных за время простоя (`SkipPendingUpdates`, `drop_pending_updates` для webhook).
 * Отправка: текст, фото, видео, аудио, голос, документы, анимации, опросы, локации, инвойсы, медиа-группы — по `file_id`, по URL, загрузкой файла и потоком.
 * Полные reply/inline-клавиатуры: inline-клавиатуры, reply-клавиатуры (`is_persistent`, плейсхолдеры), кнопки Web App, login-ссылки, кнопки копирования текста, pay/disabled-кнопки, кнопки запроса опросов и пользователей/чатов, `switch_inline_query_chosen_chat`.
 * Rich Messages (Bot API 10.1+): `sendRichMessage` (markdown, HTML или блоки), кнопки внутри rich-сообщений, редактирование через `editMessageTextRich`, приём `Message.RichMessage` с хелперами `PlainText`/`ExtractButtons`.
