@@ -531,10 +531,16 @@ type
     function GetParseMode: TParseMode;
     procedure SetMessageText(AValue: String);
     procedure SetParseMode(AValue: TParseMode);
+    function GetEntities: TJSONArray;
+    procedure SetEntities(AValue: TJSONArray);
   public
     constructor Create(const AMessageText: String; AParseMode: TParseMode = pmDefault);
     property MessageText: String read GetMessageText write SetMessageText;
     property ParseMode: TParseMode read GetParseMode write SetParseMode;
+    { The Bot API MessageEntity array over MessageText; offsets/lengths in
+      UTF-16 code units. Assigning transfers ownership to this object;
+      assign once. }
+    property Entities: TJSONArray read GetEntities write SetEntities;
   end;
 
   { TInlineQueryResult }
@@ -1028,13 +1034,14 @@ type
     function sendMessage(chat_id: Int64; const AMessage: String; ParseMode: TParseMode = pmDefault;
       DisableWebPagePreview: Boolean=False; ReplyMarkup: TReplyMarkup = nil;
       ReplyToMessageID: Integer = 0; DisableNotification: Boolean = False; MessageThreadID: Integer = _nullThrd;
-      const BusinessConnectionID: String = ''): Boolean;
+      const BusinessConnectionID: String = ''; Entities: TJSONArray = nil): Boolean;
     function sendMessageChannel(const chat_id, AMessage: String; ParseMode: TParseMode = pmDefault;
       DisableWebPagePreview: Boolean=False; ReplyMarkup: TReplyMarkup = nil;
       ReplyToMessageID: Integer = 0): Boolean;
     function sendMessage(const AMessage: String; ParseMode: TParseMode = pmDefault;
       DisableWebPagePreview: Boolean=False; ReplyMarkup: TReplyMarkup = nil;
-      ReplyToMessageID: Integer = 0; DisableNotification: Boolean = False): Boolean; overload;
+      ReplyToMessageID: Integer = 0; DisableNotification: Boolean = False;
+      Entities: TJSONArray = nil): Boolean; overload;
     function sendPhoto(chat_id: Int64; const APhoto: String; const ACaption: String = '';
       ParseMode: TParseMode = pmDefault; ReplyMarkup: TReplyMarkup = nil;
       ReplyToMessageID: Integer = 0): Boolean;
@@ -1199,6 +1206,7 @@ const
   s_editMessageMedia='editMessageMedia';
   s_editMessageReplyMarkup='editMessageReplyMarkup';
   s_sendMessage='sendMessage';
+  s_Entities='entities';
   s_sendPhoto='sendPhoto';
   s_sendAudio='sendAudio';
   s_sendVoice='sendVoice';
@@ -1872,6 +1880,17 @@ end;
 procedure TInputMessageContent.SetParseMode(AValue: TParseMode);
 begin
   Strings[s_ParseMode]:=ParseModes[AValue];
+end;
+
+function TInputMessageContent.GetEntities: TJSONArray;
+begin
+  Result:=Find(s_Entities, jtArray) as TJSONArray;
+end;
+
+procedure TInputMessageContent.SetEntities(AValue: TJSONArray);
+begin
+  if Assigned(AValue) then
+    Add(s_Entities, AValue);   // ownership passes to this object
 end;
 
 constructor TInputMessageContent.Create(const AMessageText: String;
@@ -5429,7 +5448,7 @@ end;
 {  https://core.telegram.org/bots/api#sendmessage  }
 function TTelegramSender.sendMessage(chat_id: Int64; const AMessage: String; ParseMode: TParseMode;
   DisableWebPagePreview: Boolean; ReplyMarkup: TReplyMarkup; ReplyToMessageID: Integer; DisableNotification: Boolean;
-  MessageThreadID: Integer; const BusinessConnectionID: String): Boolean;
+  MessageThreadID: Integer; const BusinessConnectionID: String; Entities: TJSONArray): Boolean;
 var
   sendObj: TJSONObject;
 begin
@@ -5445,6 +5464,8 @@ begin
         Add(s_ParseMode, ParseModes[ParseMode]);
       Add(s_DsblWbpgPrvw, DisableWebPagePreview);
       Add(s_DsblNtfctn, DisableNotification);
+      if Assigned(Entities) then
+        Add(s_Entities, Entities); // ownership passes to sendObj, freed with it
       if Assigned(ReplyMarkup) then
         Add(s_ReplyMarkup, ReplyMarkup.Clone); // Clone of ReplyMarkup object will have released with sendObject
       if ReplyToMessageID<>0 then
@@ -5483,7 +5504,8 @@ begin
 end;
 
 function TTelegramSender.sendMessage(const AMessage: String; ParseMode: TParseMode; DisableWebPagePreview: Boolean;
-  ReplyMarkup: TReplyMarkup; ReplyToMessageID: Integer; DisableNotification: Boolean): Boolean;
+  ReplyMarkup: TReplyMarkup; ReplyToMessageID: Integer; DisableNotification: Boolean;
+  Entities: TJSONArray): Boolean;
 var
   aMsgThrdID: Integer;
 begin
@@ -5492,7 +5514,7 @@ begin
   else
     aMsgThrdID:=_nullThrd;
   Result:=sendMessage(FCurrentChatId, AMessage, ParseMode, DisableWebPagePreview, ReplyMarkup,
-    ReplyToMessageID, DisableNotification, aMsgThrdID);
+    ReplyToMessageID, DisableNotification, aMsgThrdID, EmptyStr, Entities);
 end;
 
 { https://core.telegram.org/bots/api#sendphoto }
